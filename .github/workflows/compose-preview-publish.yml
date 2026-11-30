@@ -32,7 +32,7 @@ jobs:
           github-token: ${{ github.token }}
       - id: pr
         run: echo "number=$(cat _compose_preview_handoff/_pr_number)" >> "$GITHUB_OUTPUT"
-      - uses: yschimke/compose-ai-tools/.github/actions/apply@e1ea45acdb60634e8a9d35bd1d16478bde29c0e4 # v2.105.0
+      - uses: yschimke/compose-ai-tools/.github/actions/apply@f2ff9e16f953e61c154ee1f6ec1000a0edb15dcc # v2.106.0
         with:
           phase: publish
           pr-number: ${{ steps.pr.outputs.number }}
