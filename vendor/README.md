@@ -20,8 +20,8 @@ through Robolectric and do not depend on anything here).
   basic-catalog id, `A2uiBasicCatalogV1.CatalogId` stopped being `const`, and the Material `Button`
   and `TextField` lay out differently. Vendoring main would have ported a library nobody released,
   so the pin records main only as a reference and lists those differences.
-- **`portRevision: 2`.** Published versions are `<release>-cmp<portRevision>`, so this is
-  `1.0.0-alpha01-cmp02`. They are immutable: bump `portRevision` whenever published bytes change
+- **`portRevision: 3`.** Published versions are `<release>-cmp<portRevision>`, so this is
+  `1.0.0-alpha01-cmp03`. They are immutable: bump `portRevision` whenever published bytes change
   without moving to a newer release. CI enforces it
   ([`check-a2ui-cmp-port-revision.sh`](../.github/scripts/check-a2ui-cmp-port-revision.sh)).
 
@@ -38,11 +38,10 @@ through Robolectric and do not depend on anything here).
 
 Packages are upstream's (`androidx.a2ui.*`, `androidx.compose.material3.a2ui.*`), so code written
 against the AARs compiles against the port unchanged. The Compose closure is Compose Multiplatform
-**1.13.0-alpha02** (runtime/ui/foundation/animation/material3), whose Android variants re-export
-AndroidX Compose 1.13.0-alpha02 and material3 1.5.0-alpha27 — one alpha behind the 1.13.0-alpha03 /
-1.5.0-alpha28 `material3-a2ui`'s POM names, and the closest line that exists. `androidx.collection`
-1.6.0, `androidx.annotation` 1.10.0, `kotlinx-serialization-json` and `kotlinx-coroutines` are the
-POMs' own, all multiplatform. ktfmt is disabled for `:vendor:*` (root `build.gradle.kts`).
+**1.13.0** (runtime/ui/foundation/animation/material3), whose Android variants re-export AndroidX
+Compose 1.13 and Material 3 1.5 — matching the line `material3-a2ui`'s POM names.
+`androidx.collection`, `androidx.annotation`, `kotlinx-serialization-json` and `kotlinx-coroutines`
+are the POMs' own, all multiplatform. ktfmt is disabled for `:vendor:*` (root `build.gradle.kts`).
 
 ### `a2ui-port-runtime`: the seam
 
@@ -131,7 +130,7 @@ repositories {
 }
 
 dependencies {
-  implementation("ee.schimke.a2uicmp:material3-a2ui:1.0.0-alpha01-cmp01")
+  implementation("ee.schimke.a2uicmp:material3-a2ui:1.0.0-alpha01-cmp03")
 }
 ```
 
