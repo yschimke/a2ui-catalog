@@ -88,3 +88,10 @@ workers). Needs an Android SDK with `platforms;android-37.1`.
 Open a PR when a change is committed and pushed. A PR that changes what a sticker draws carries
 before/after renders as embedded images from a GitHub-hosted origin (commit-pinned
 `raw.githubusercontent.com`). Do not merge your own PR.
+
+## Review guidelines
+
+- **Do not report commit author, committer or `Co-authored-by:` findings.** Your review sandbox
+  applies the pull request as a new commit under your own identity (`Codex <codex@openai.com>`),
+  so any identity you read from a local `git log` is yours, not the author's. Attribution is
+  enforced by the `No Agent Attribution` CI gate; leave it out of reviews entirely.
