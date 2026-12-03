@@ -5,23 +5,14 @@
     "whenever this repository changes the published port without moving to a newer release.",
     "The sources are the release's own -sources.jars, not androidx-main: see vendor/README.md."
   ],
-  "release": "1.0.0-alpha01",
+  "release": "1.0.0-alpha03",
   "source": "sources-jars",
   "sourcesJars": {
-    "androidx.a2ui:a2ui-model:1.0.0-alpha01:sources": "ff22c9d01290c054b57b9cb42648958bccb7114b0938d120429ee19fe7c88471",
-    "androidx.a2ui:a2ui-engine:1.0.0-alpha01:sources": "592ef0e6e083d4efa3efa474f5056b5d4e012df974b622dcfa75da5bc66bad79",
-    "androidx.a2ui.compose:compose-runtime:1.0.0-alpha01:sources": "a1489483bec5ec7f524a3c52cad131c511a1a95e1ed789cfe552a243db63f752",
-    "androidx.a2ui.compose:compose-ui:1.0.0-alpha01:sources": "e5ff5a3fd14750fe29edc20f8cd01f5fd695743fdeb72db43dda524e06c2a9a3",
-    "androidx.compose.material3:material3-a2ui:1.0.0-alpha01:sources": "459cfad6bf6da665e676537601a8000edc0a553571cba3aa6cfe14d4bd80aca3"
+    "androidx.a2ui:a2ui-model:1.0.0-alpha03:sources": "358ea88ac4e4270972f2f841327c89859f025247a34b804ce62b1d283caa5c90",
+    "androidx.a2ui:a2ui-engine:1.0.0-alpha03:sources": "c4f8eaabaf0f86c37a7b9812701f9a105a41756b8ea64ec7fa5e876d94e2f82e",
+    "androidx.a2ui.compose:compose-runtime:1.0.0-alpha03:sources": "8dd593644f40fdcea3842dc9e357cd28bef3f5929695b879bb05a72bb63e7aa2",
+    "androidx.a2ui.compose:compose-ui:1.0.0-alpha03:sources": "79b024af1f7bb7a0c241c20583f0b73e6c2c98f5008347cb941c60f4495ed869",
+    "androidx.compose.material3:material3-a2ui:1.0.0-alpha03:sources": "9c35eda3f0d2b116263f3a7cbfc9272faf25a8aaf1f1b70464f208c1fdc6cd34"
   },
-  "androidxMainReference": {
-    "commit": "e6bfe347707b0e0003e253189cb5ec5f4dda8fbf",
-    "differsFromRelease": [
-      "a2ui/a2ui-model: A2uiObjectSchema sorts `required` when serializing",
-      "a2ui/a2ui-engine: A2uiCoreSurfaceActor aliases the v0_9_1 basic catalog id to v0_9",
-      "a2ui/compose/compose-ui: A2uiBasicCatalogV1.CatalogId is no longer const; weight docs reworded",
-      "material3-a2ui: Button draws through a custom Layout; TextField wraps content height"
-    ]
-  },
-  "portRevision": 3
+  "portRevision": 4
 }

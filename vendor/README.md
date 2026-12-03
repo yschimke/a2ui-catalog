@@ -2,7 +2,7 @@
 
 AndroidX publishes the A2UI release train (`androidx.a2ui:*`, `androidx.a2ui.compose:*`,
 `androidx.compose.material3:material3-a2ui`) as Android AARs only. These modules are the same
-**1.0.0-alpha01** sources compiled for Compose Multiplatform: `jvm()` (desktop, Skiko) and
+**1.0.0-alpha03** sources compiled for Compose Multiplatform: `jvm()` (desktop, Skiko) and
 `wasmJs { browser() }`. There is no Android target: an Android consumer keeps the real AARs, and so
 does this repository's own sticker sheets (`:catalog`, `:samples-catalog` render the genuine library
 through Robolectric and do not depend on anything here).
@@ -11,17 +11,11 @@ through Robolectric and do not depend on anything here).
 
 [`a2ui-upstream.json`](a2ui-upstream.json) pins the port:
 
-- **`release: 1.0.0-alpha01`, `source: sources-jars`.** The Kotlin under each module's
+- **`release: 1.0.0-alpha03`, `source: sources-jars`.** The Kotlin under each module's
   `src/commonMain/kotlin` is the release's own published `-sources.jar`, unpacked byte for byte (the
-  jars' SHA-256s are in the pin). The first commit on the port's history imports them unmodified, so
-  `git diff <that commit> -- vendor/*/src/commonMain` is exactly the set of edits listed below.
-- **Not androidx-main.** `androidxMainReference.commit` (`e6bfe34…`) was compared and has moved on
-  in behaviour, not just docs: `A2uiObjectSchema` sorts `required`, the engine aliases the v0_9_1
-  basic-catalog id, `A2uiBasicCatalogV1.CatalogId` stopped being `const`, and the Material `Button`
-  and `TextField` lay out differently. Vendoring main would have ported a library nobody released,
-  so the pin records main only as a reference and lists those differences.
-- **`portRevision: 3`.** Published versions are `<release>-cmp<portRevision>`, so this is
-  `1.0.0-alpha01-cmp03`. They are immutable: bump `portRevision` whenever published bytes change
+  jars' SHA-256s are in the pin).
+- **`portRevision: 4`.** Published versions are `<release>-cmp<portRevision>`, so this is
+  `1.0.0-alpha03-cmp04`. They are immutable: bump `portRevision` whenever published bytes change
   without moving to a newer release. CI enforces it
   ([`check-a2ui-cmp-port-revision.sh`](../.github/scripts/check-a2ui-cmp-port-revision.sh)).
 
@@ -98,7 +92,14 @@ an import line) and `import kotlin.jvm.` (added imports). 67 of 187 files change
 8. **`Slider`**. CMP material3 1.13.0-alpha02 now exposes upstream's
    `SliderState(trackRange = …)` and `Slider(state, onValueChange = …)`. The alpha27
    compatibility patch is removed; the port uses upstream's API again.
-9. **Build-level, not source**: `material3-a2ui` opts in to `ExperimentalMaterial3Api`
+9. **`ShimmerIndicator`** (`material3-a2ui`). `android.graphics.Matrix` / `Shader.setLocalMatrix`
+   are Android-only; `ShimmerIndicatorNode` passes the translated `center` and scaled `radius`
+   directly to `RadialGradientShader`.
+10. **`A2uiBasicCatalogV1.Functions(context)` / `IcuMessageFormatter`** (`a2ui-compose-ui`).
+    `IntentUrlOpener` and the `Context`-taking `Functions` factory are omitted off Android;
+    `IcuMessageFormatter` provides a portable ICU plural formatter covering
+    `A2uiPluralizeFunction`'s `{count, plural, ...}` patterns without `android.icu.text.MessageFormat`.
+11. **Build-level, not source**: `material3-a2ui` opts in to `ExperimentalMaterial3Api`
    (`DatePickerDialog` is still experimental in alpha27), and `a2ui-model` declares
    `kotlinx-coroutines-core` as `api` (its `A2uiMessageProcessor` exposes `StateFlow`; on Android it
    arrives through `androidx.core`).
@@ -130,7 +131,7 @@ repositories {
 }
 
 dependencies {
-  implementation("ee.schimke.a2uicmp:material3-a2ui:1.0.0-alpha01-cmp03")
+  implementation("ee.schimke.a2uicmp:material3-a2ui:1.0.0-alpha03-cmp04")
 }
 ```
 

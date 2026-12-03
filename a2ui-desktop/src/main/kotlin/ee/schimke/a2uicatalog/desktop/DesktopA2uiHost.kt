@@ -1,11 +1,12 @@
 package ee.schimke.a2uicatalog.desktop
 
 import androidx.a2ui.compose.runtime.A2uiMessageParser
+import androidx.a2ui.compose.runtime.A2uiMessageProcessor
 import androidx.a2ui.compose.ui.A2uiCatalog
-import androidx.a2ui.compose.ui.A2uiMessageProcessor
-import androidx.a2ui.model.catalog.functions.A2uiLocaleProvider
+import androidx.a2ui.compose.ui.catalog.A2uiBasicCatalogV1
 import androidx.a2ui.model.processor.A2uiMessageProcessor
 import androidx.a2ui.model.processor.A2uiSurfaceModel
+import androidx.a2ui.model.protocol.A2uiExecutionContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
@@ -27,6 +28,10 @@ import kotlinx.coroutines.launch
  */
 val DesktopCatalog: A2uiCatalog =
   materialA2uiBasicCatalogV1(
+    functions =
+      object : A2uiBasicCatalogV1.Functions {
+        override fun openUrl(url: String, executionContext: A2uiExecutionContext) {}
+      },
     image =
       MaterialA2uiBasicCatalogV1Defaults.image { _, _, _, modifier, _ ->
         MediaPlaceholder(modifier)
@@ -37,9 +42,6 @@ val DesktopCatalog: A2uiCatalog =
       MaterialA2uiBasicCatalogV1Defaults.audioPlayer { _, _, modifier, _ ->
         MediaPlaceholder(modifier)
       },
-    urlOpener = {},
-    messageFormatter = { pattern, _, _ -> pattern },
-    localeProvider = A2uiLocaleProvider.Default,
   )
 
 @androidx.compose.runtime.Composable
