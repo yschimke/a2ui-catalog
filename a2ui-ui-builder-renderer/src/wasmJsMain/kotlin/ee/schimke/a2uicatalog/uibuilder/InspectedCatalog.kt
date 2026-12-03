@@ -3,13 +3,14 @@ package ee.schimke.a2uicatalog.uibuilder
 import androidx.a2ui.compose.runtime.A2uiComponentProperties
 import androidx.a2ui.compose.runtime.A2uiComponentScope
 import androidx.a2ui.compose.runtime.A2uiMessageParser
+import androidx.a2ui.compose.runtime.A2uiMessageProcessor
 import androidx.a2ui.compose.runtime.A2uiProperty
 import androidx.a2ui.compose.ui.A2uiCatalog
 import androidx.a2ui.compose.ui.A2uiComponent
-import androidx.a2ui.compose.ui.A2uiMessageProcessor
-import androidx.a2ui.model.catalog.functions.A2uiLocaleProvider
+import androidx.a2ui.compose.ui.catalog.A2uiBasicCatalogV1
 import androidx.a2ui.model.processor.A2uiMessageProcessor
 import androidx.a2ui.model.processor.A2uiSurfaceModel
+import androidx.a2ui.model.protocol.A2uiExecutionContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
@@ -53,6 +54,10 @@ internal val LocalNodeBounds =
 internal val inspectedCatalog: A2uiCatalog by lazy {
   val material =
     materialA2uiBasicCatalogV1(
+      functions =
+        object : A2uiBasicCatalogV1.Functions {
+          override fun openUrl(url: String, executionContext: A2uiExecutionContext) {}
+        },
       image =
         MaterialA2uiBasicCatalogV1Defaults.image { _, _, _, modifier, _ ->
           MediaPlaceholder(modifier)
@@ -63,9 +68,6 @@ internal val inspectedCatalog: A2uiCatalog by lazy {
         MaterialA2uiBasicCatalogV1Defaults.audioPlayer { _, _, modifier, _ ->
           MediaPlaceholder(modifier)
         },
-      urlOpener = {},
-      messageFormatter = { pattern, _, _ -> pattern },
-      localeProvider = A2uiLocaleProvider.Default,
     )
   A2uiCatalog(
     catalogId = material.id,
