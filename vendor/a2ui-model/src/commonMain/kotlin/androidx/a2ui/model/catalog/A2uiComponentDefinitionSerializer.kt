@@ -14,10 +14,11 @@
  * limitations under the License.
  */
 
-@file:JvmName("A2uiCoreComponentDefinitionSerializerKt")
+@file:JvmName("A2uiComponentDefinitionSerializerKt")
 
-package androidx.a2ui.engine.catalog
+package androidx.a2ui.model.catalog
 
+import kotlin.jvm.JvmName
 import androidx.a2ui.model.schema.A2uiAnySchema
 import androidx.a2ui.model.schema.A2uiCompositeSchema
 import androidx.a2ui.model.schema.A2uiObjectSchema
@@ -25,7 +26,6 @@ import androidx.a2ui.model.schema.A2uiRefSchema
 import androidx.a2ui.model.schema.A2uiSchema
 import androidx.a2ui.model.schema.A2uiSchemaKeyword
 import androidx.a2ui.model.schema.A2uiStringSchema
-import kotlin.jvm.JvmName
 
 /**
  * Converts a component definition into an [A2uiSchema].
@@ -34,7 +34,7 @@ import kotlin.jvm.JvmName
  * @return the [A2uiSchema] representation of the component definition with discriminator
  */
 internal fun serializeComponentDefinitionToSchema(
-    componentDefinition: A2uiCoreComponentDefinition
+    componentDefinition: A2uiComponentDefinition
 ): A2uiSchema {
     val rawSchema = componentDefinition.propertySchema
     val componentName = componentDefinition.name
@@ -84,7 +84,7 @@ internal fun serializeComponentDefinitionToSchema(
             injectComponentMetadataIntoProperties(rawSchema, componentName, description)
         else ->
             throw IllegalArgumentException(
-                "Unexpected schema type '${rawSchema::class.simpleName}'. " +  // CMP-PORT: KClass; `javaClass` is JVM-only
+                "Unexpected schema type '${rawSchema::class.simpleName /* CMP-PORT: KClass; .java is JVM-only */}'. " +
                     "Top-level component schema must be A2uiObjectSchema, A2uiCompositeSchema, or a schema with AllOf, OneOf, or AnyOf keyword."
             )
     }
@@ -113,7 +113,7 @@ private fun wrapWithAllOfDiscriminator(
             is A2uiAnySchema -> schema.copy(description = null)
             else ->
                 throw IllegalArgumentException(
-                    "Unexpected schema type '${schema::class.simpleName}' in wrapWithAllOfDiscriminator."  // CMP-PORT: KClass; `javaClass` is JVM-only
+                    "Unexpected schema type '${schema::class.simpleName /* CMP-PORT: KClass; .java is JVM-only */}' in wrapWithAllOfDiscriminator."
                 )
         }
     return A2uiObjectSchema(
@@ -290,7 +290,7 @@ private fun injectComponentMetadataIntoAllOf(
         is A2uiAnySchema -> schema.copy(description = targetDescription, keywords = updatedKeywords)
         else ->
             throw IllegalArgumentException(
-                "Unexpected schema type '${schema::class.simpleName}' in injectComponentMetadataIntoAllOf."  // CMP-PORT: KClass; `javaClass` is JVM-only
+                "Unexpected schema type '${schema::class.simpleName /* CMP-PORT: KClass; .java is JVM-only */}' in injectComponentMetadataIntoAllOf."
             )
     }
 }

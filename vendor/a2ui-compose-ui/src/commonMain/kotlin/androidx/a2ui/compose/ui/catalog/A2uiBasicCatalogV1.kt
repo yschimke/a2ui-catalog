@@ -25,9 +25,19 @@ import androidx.a2ui.compose.runtime.DynamicA2uiProperty
 import androidx.a2ui.compose.runtime.StaticA2uiProperty
 import androidx.a2ui.compose.ui.A2uiCatalog
 import androidx.a2ui.compose.ui.A2uiComponent
-import androidx.a2ui.model.catalog.A2uiFunction
+import androidx.a2ui.model.catalog.functions.A2uiEmailFunction
+import androidx.a2ui.model.catalog.functions.A2uiFormatCurrencyFunction
+import androidx.a2ui.model.catalog.functions.A2uiFormatDateFunction
+import androidx.a2ui.model.catalog.functions.A2uiFormatNumberFunction
+import androidx.a2ui.model.catalog.functions.A2uiFormatStringFunction
+import androidx.a2ui.model.catalog.functions.A2uiLengthFunction
+import androidx.a2ui.model.catalog.functions.A2uiLocaleProvider
+import androidx.a2ui.model.catalog.functions.A2uiNumericFunction
+import androidx.a2ui.model.catalog.functions.A2uiRegexFunction
+import androidx.a2ui.model.catalog.functions.A2uiRequiredFunction
 import androidx.a2ui.model.protocol.A2uiException
 import androidx.a2ui.model.protocol.A2uiException.A2uiRuntimeException
+import androidx.a2ui.model.protocol.A2uiExecutionContext
 import androidx.a2ui.model.schema.A2uiAnySchema
 import androidx.a2ui.model.schema.A2uiArraySchema
 import androidx.a2ui.model.schema.A2uiObjectSchema
@@ -83,9 +93,7 @@ import ee.schimke.a2uicmp.port.TimeZone
  * @property choicePicker the [ChoicePicker] component implementation
  * @property slider the [Slider] component implementation
  * @property dateTimeInput the [DateTimeInput] component implementation
- * @property functions the list of [A2uiFunction]s supported by this catalog, recommended default is
- *   to create the function list using
- *   [androidx.a2ui.model.catalog.basiccatalog.createBasicCatalogFunctions]
+ * @property functions the [Functions] implementations
  */
 public class A2uiBasicCatalogV1(
     public val text: Text,
@@ -106,7 +114,7 @@ public class A2uiBasicCatalogV1(
     public val choicePicker: ChoicePicker,
     public val slider: Slider,
     public val dateTimeInput: DateTimeInput,
-    public val functions: kotlin.collections.List<A2uiFunction>,
+    public val functions: Functions,
 ) {
 
     /** The unique identifier for this catalog. */
@@ -141,7 +149,7 @@ public class A2uiBasicCatalogV1(
     public companion object {
         /** The catalog ID for the A2UI Basic Catalog V1. */
         // TODO(b/547900174): update to v1.0 once the support for it is implemented.
-        public const val CatalogId: String =
+        public val CatalogId: String =
             "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"
 
         /** The standard theme schema for the A2UI Basic Catalog V1. */
@@ -189,10 +197,39 @@ public class A2uiBasicCatalogV1(
             A2uiProperty.number(
                 key = "weight",
                 description =
-                    "The relative weight of the component within a Row or Column. " +
+                    "The relative weight of this component within a Row or Column. " +
+                        "This is similar to the CSS 'flex-grow' property. " +
                         "Note: this may ONLY be set when the component is a direct descendant of a " +
                         "Row or Column.",
             )
+
+        /**
+         * Creates the default implementations of [A2uiBasicCatalogV1.Functions].
+         *
+         * The [Functions.openUrl] implementation opens URLs with an
+         * [android.content.Intent.ACTION_VIEW] intent that only resolves to
+         * [android.content.Intent.CATEGORY_BROWSABLE] activities, and holds the application context
+         * of [context]. The [Functions.formatNumber], [Functions.formatCurrency],
+         * [Functions.formatDate], and [Functions.pluralize] implementations use the locale of
+         * [localeProvider]. The other functions use the default implementations of
+         * [A2uiBasicCatalogV1.Functions].
+         *
+         * To customize individual functions, delegate to the returned implementation and override
+         * the methods of those functions, e.g., `object : A2uiBasicCatalogV1.Functions by
+         * A2uiBasicCatalogV1.Functions(context) { … }`. In such an object, `super` calls the
+         * default implementations of [A2uiBasicCatalogV1.Functions], not the returned
+         * implementations: the default implementations use the default locale instead of
+         * [localeProvider], and [Functions.openUrl] has no default implementation. To reuse a
+         * returned implementation, e.g., to open a URL after checking it, keep a reference to the
+         * returned [A2uiBasicCatalogV1.Functions] and call its method from the override.
+         *
+         * @param context [Context] whose application context opens URLs
+         * @param localeProvider [A2uiLocaleProvider] of the locale used to format numbers,
+         *   currencies, dates, and plurals, defaults to the default [java.util.Locale]
+         * @return the default implementations of [A2uiBasicCatalogV1.Functions]
+         */
+        // CMP-PORT: Functions(context: Context, ...) uses android.content.Context / Intent and
+        // is omitted on common targets; callers off Android implement Functions directly.
 
         /**
          * Holds accessibility attributes for a component in the A2UI Basic Catalog V1.
@@ -374,9 +411,9 @@ public class A2uiBasicCatalogV1(
      *
      * **Schema Properties:**
      * * `accessibility` (Dynamic Custom, optional): Accessibility attributes for the text.
-     * * `weight` (Number, optional): The relative weight of the component within a Row or Column.
-     *   May only be set when the component is a direct descendant of a Row or Column. See
-     *   [WeightProperty].
+     * * `weight` (Number, optional): The relative weight of this component within a Row or Column.
+     *   This is similar to the CSS 'flex-grow' property. May only be set when the component is a
+     *   direct descendant of a Row or Column. See [WeightProperty].
      * * `text` (Dynamic String, required): The text content to display. Accepts either a static
      *   string literal or a dynamic data binding.
      * * `variant` (String Enum, optional): A hint for the base text style. This is a static
@@ -454,10 +491,7 @@ public class A2uiBasicCatalogV1(
             properties: A2uiComponentProperties,
             modifier: Modifier,
         ) {
-            val textValue =
-                checkNotNull(properties.bind(TextProperty)) {
-                    "Required property '${TextProperty.key}' is missing."
-                }
+            val textValue = properties.bind(TextProperty) ?: return
             val variant = properties[VariantProperty] ?: Variant.Default
             val accessibility = properties.bind(AccessibilityProperty)
             TypedContent(
@@ -490,9 +524,9 @@ public class A2uiBasicCatalogV1(
      *
      * **Schema Properties:**
      * * `accessibility` (Dynamic Custom, optional): Accessibility attributes for the image.
-     * * `weight` (Number, optional): The relative weight of the component within a Row or Column.
-     *   May only be set when the component is a direct descendant of a Row or Column. See
-     *   [WeightProperty].
+     * * `weight` (Number, optional): The relative weight of this component within a Row or Column.
+     *   This is similar to the CSS 'flex-grow' property. May only be set when the component is a
+     *   direct descendant of a Row or Column. See [WeightProperty].
      * * `url` (Dynamic String, required): The URL of the image to display.
      * * `description` (Dynamic String, optional): Accessibility text for the image.
      * * `fit` (String Enum, optional): Specifies how the image should be resized to fit its
@@ -614,10 +648,7 @@ public class A2uiBasicCatalogV1(
             properties: A2uiComponentProperties,
             modifier: Modifier,
         ) {
-            val url =
-                checkNotNull(properties.bind(UrlProperty)) {
-                    "Required property '${UrlProperty.key}' is missing."
-                }
+            val url = properties.bind(UrlProperty) ?: return
             val description = properties.bind(DescriptionProperty)
             val fit = properties[FitProperty] ?: Fit.Default
             val variant = properties[VariantProperty] ?: Variant.Default
@@ -659,9 +690,9 @@ public class A2uiBasicCatalogV1(
      *
      * **Schema Properties:**
      * * `accessibility` (Dynamic Custom, optional): Accessibility attributes for the icon.
-     * * `weight` (Number, optional): The relative weight of the component within a Row or Column.
-     *   May only be set when the component is a direct descendant of a Row or Column. See
-     *   [WeightProperty].
+     * * `weight` (Number, optional): The relative weight of this component within a Row or Column.
+     *   This is similar to the CSS 'flex-grow' property. May only be set when the component is a
+     *   direct descendant of a Row or Column. See [WeightProperty].
      * * `name` (Dynamic Custom, required): The name of the icon to display. Accepts either a static
      *   string literal from the predefined list, an object with an `svgPath` string, or a dynamic
      *   data binding.
@@ -844,10 +875,7 @@ public class A2uiBasicCatalogV1(
             properties: A2uiComponentProperties,
             modifier: Modifier,
         ) {
-            val nameValue =
-                checkNotNull(properties.bind(NameProperty)) {
-                    "Required property '${NameProperty.key}' is missing."
-                }
+            val nameValue = properties.bind(NameProperty) ?: return
             val accessibility = properties.bind(AccessibilityProperty)
             TypedContent(source = nameValue, accessibility = accessibility, modifier = modifier)
         }
@@ -872,9 +900,9 @@ public class A2uiBasicCatalogV1(
      *
      * **Schema Properties:**
      * * `accessibility` (Dynamic Custom, optional): Accessibility attributes for the video.
-     * * `weight` (Number, optional): The relative weight of the component within a Row or Column.
-     *   May only be set when the component is a direct descendant of a Row or Column. See
-     *   [WeightProperty].
+     * * `weight` (Number, optional): The relative weight of this component within a Row or Column.
+     *   This is similar to the CSS 'flex-grow' property. May only be set when the component is a
+     *   direct descendant of a Row or Column. See [WeightProperty].
      * * `url` (Dynamic String, required): The URL of the video to display.
      */
     public interface Video : A2uiComponent {
@@ -913,10 +941,7 @@ public class A2uiBasicCatalogV1(
             properties: A2uiComponentProperties,
             modifier: Modifier,
         ) {
-            val url =
-                checkNotNull(properties.bind(UrlProperty)) {
-                    "Required property '${UrlProperty.key}' is missing."
-                }
+            val url = properties.bind(UrlProperty) ?: return
             val accessibility = properties.bind(AccessibilityProperty)
 
             TypedContent(url = url, accessibility = accessibility, modifier = modifier)
@@ -942,9 +967,9 @@ public class A2uiBasicCatalogV1(
      *
      * **Schema Properties:**
      * * `accessibility` (Dynamic Custom, optional): Accessibility attributes for the audio player.
-     * * `weight` (Number, optional): The relative weight of the component within a Row or Column.
-     *   May only be set when the component is a direct descendant of a Row or Column. See
-     *   [WeightProperty].
+     * * `weight` (Number, optional): The relative weight of this component within a Row or Column.
+     *   This is similar to the CSS 'flex-grow' property. May only be set when the component is a
+     *   direct descendant of a Row or Column. See [WeightProperty].
      * * `url` (Dynamic String, required): The URL of the audio to be played.
      * * `description` (Dynamic String, optional): A description of the audio, such as a title or
      *   summary.
@@ -993,10 +1018,7 @@ public class A2uiBasicCatalogV1(
             properties: A2uiComponentProperties,
             modifier: Modifier,
         ) {
-            val url =
-                checkNotNull(properties.bind(UrlProperty)) {
-                    "Required property '${UrlProperty.key}' is missing."
-                }
+            val url = properties.bind(UrlProperty) ?: return
             val description = properties.bind(DescriptionProperty)
             val accessibility = properties.bind(AccessibilityProperty)
 
@@ -1030,9 +1052,9 @@ public class A2uiBasicCatalogV1(
      *
      * **Schema Properties:**
      * * `accessibility` (Dynamic Custom, optional): Accessibility attributes for the row.
-     * * `weight` (Number, optional): The relative weight of the component within a Row or Column.
-     *   May only be set when the component is a direct descendant of a Row or Column. See
-     *   [WeightProperty].
+     * * `weight` (Number, optional): The relative weight of this component within a Row or Column.
+     *   This is similar to the CSS 'flex-grow' property. May only be set when the component is a
+     *   direct descendant of a Row or Column. See [WeightProperty].
      * * `children` (ChildList, required): Defines the children, accepting either an array of
      *   strings for a fixed set of children, or a template object to generate children from a data
      *   list.
@@ -1156,11 +1178,7 @@ public class A2uiBasicCatalogV1(
             properties: A2uiComponentProperties,
             modifier: Modifier,
         ) {
-            val children =
-                checkNotNull(properties.bindChildReferences(ChildrenProperty)) {
-                    "Required property '${ChildrenProperty.key}' is missing or could not be " +
-                        "resolved."
-                }
+            val children = properties.bindChildReferences(ChildrenProperty) ?: return
             val justify = properties[JustifyProperty] ?: Justify.Default
             val align = properties[AlignProperty] ?: Align.Default
             val accessibility = properties.bind(AccessibilityProperty)
@@ -1198,9 +1216,9 @@ public class A2uiBasicCatalogV1(
      *
      * **Schema Properties:**
      * * `accessibility` (Dynamic Custom, optional): Accessibility attributes for the column.
-     * * `weight` (Number, optional): The relative weight of the component within a Row or Column.
-     *   May only be set when the component is a direct descendant of a Row or Column. See
-     *   [WeightProperty].
+     * * `weight` (Number, optional): The relative weight of this component within a Row or Column.
+     *   This is similar to the CSS 'flex-grow' property. May only be set when the component is a
+     *   direct descendant of a Row or Column. See [WeightProperty].
      * * `children` (ChildList, required): Defines the children, accepting either an array of
      *   strings for a fixed set of children, or a template object to generate children from a data
      *   list.
@@ -1323,11 +1341,7 @@ public class A2uiBasicCatalogV1(
             properties: A2uiComponentProperties,
             modifier: Modifier,
         ) {
-            val children =
-                checkNotNull(properties.bindChildReferences(ChildrenProperty)) {
-                    "Required property '${ChildrenProperty.key}' is missing or could not be " +
-                        "resolved."
-                }
+            val children = properties.bindChildReferences(ChildrenProperty) ?: return
             val justify = properties[JustifyProperty] ?: Justify.Default
             val align = properties[AlignProperty] ?: Align.Default
             val accessibility = properties.bind(AccessibilityProperty)
@@ -1365,9 +1379,9 @@ public class A2uiBasicCatalogV1(
      *
      * **Schema Properties:**
      * * `accessibility` (Dynamic Custom, optional): Accessibility attributes for the list.
-     * * `weight` (Number, optional): The relative weight of the component within a Row or Column.
-     *   May only be set when the component is a direct descendant of a Row or Column. See
-     *   [WeightProperty].
+     * * `weight` (Number, optional): The relative weight of this component within a Row or Column.
+     *   This is similar to the CSS 'flex-grow' property. May only be set when the component is a
+     *   direct descendant of a Row or Column. See [WeightProperty].
      * * `children` (ChildList, required): Defines the children. Use an array of strings for a fixed
      *   set of children, or a template object to generate children from a data list.
      * * `direction` (String Enum, optional): The direction in which the list items are laid out.
@@ -1473,11 +1487,7 @@ public class A2uiBasicCatalogV1(
             properties: A2uiComponentProperties,
             modifier: Modifier,
         ) {
-            val children =
-                checkNotNull(properties.bindChildReferences(ChildrenProperty)) {
-                    "Required property '${ChildrenProperty.key}' is missing or could not be " +
-                        "resolved."
-                }
+            val children = properties.bindChildReferences(ChildrenProperty) ?: return
             val direction = properties[DirectionProperty] ?: Direction.Default
             val align = properties[AlignProperty] ?: Align.Default
             val accessibility = properties.bind(AccessibilityProperty)
@@ -1515,9 +1525,9 @@ public class A2uiBasicCatalogV1(
      *
      * **Schema Properties:**
      * * `accessibility` (Dynamic Custom, optional): Accessibility attributes for the card.
-     * * `weight` (Number, optional): The relative weight of the component within a Row or Column.
-     *   May only be set when the component is a direct descendant of a Row or Column. See
-     *   [WeightProperty].
+     * * `weight` (Number, optional): The relative weight of this component within a Row or Column.
+     *   This is similar to the CSS 'flex-grow' property. May only be set when the component is a
+     *   direct descendant of a Row or Column. See [WeightProperty].
      * * `child` (Component ID String, required): The ID of the child component to be rendered
      *   inside the card. Multiple elements must be wrapped in a layout container (e.g. Row or
      *   Column).
@@ -1586,11 +1596,11 @@ public class A2uiBasicCatalogV1(
      * **Schema Properties:**
      * * `accessibility` (Dynamic Custom, optional): Accessibility attributes for the tabs
      *   container.
-     * * `weight` (Number, optional): The relative weight of the component within a Row or Column.
-     *   May only be set when the component is a direct descendant of a Row or Column. See
-     *   [WeightProperty].
-     * * `tabs` (NestedList, required): An array of objects, where each object defines a tab with a
-     *   `title` (Dynamic String) and a `child` (ComponentId) component ID.
+     * * `weight` (Number, optional): The relative weight of this component within a Row or Column.
+     *   This is similar to the CSS 'flex-grow' property. May only be set when the component is a
+     *   direct descendant of a Row or Column. See [WeightProperty].
+     * * `tabs` (NestedObjectList, required): An array of objects, where each object defines a tab
+     *   with a `title` (Dynamic String) and a `child` (ComponentId) component ID.
      */
     public interface Tabs : A2uiComponent {
         override val name: String
@@ -1650,7 +1660,7 @@ public class A2uiBasicCatalogV1(
             /** The [A2uiProperty] for the `"tabs"` property of a [Tabs]. */
             public val TabsProperty:
                 StaticA2uiProperty<kotlin.collections.List<A2uiComponentProperties>> =
-                A2uiProperty.nestedList(
+                A2uiProperty.nestedObjectList(
                     key = "tabs",
                     properties = listOf(TitleProperty, ChildProperty),
                     required = true,
@@ -1690,10 +1700,7 @@ public class A2uiBasicCatalogV1(
             val resolvedTabs = ArrayList<Tab>(tabsList.size)
             for (i in tabsList.indices) {
                 val tabProps = tabsList[i]
-                val title =
-                    checkNotNull(tabProps.bind(TitleProperty)) {
-                        "Required property '${TitleProperty.key}' is missing."
-                    }
+                val title = tabProps.bind(TitleProperty) ?: return
                 val childId =
                     checkNotNull(tabProps[ChildProperty]) {
                         "Required property '${ChildProperty.key}' is missing."
@@ -1725,9 +1732,9 @@ public class A2uiBasicCatalogV1(
      *
      * **Schema Properties:**
      * * `accessibility` (Dynamic Custom, optional): Accessibility attributes for the modal.
-     * * `weight` (Number, optional): The relative weight of the component within a Row or Column.
-     *   May only be set when the component is a direct descendant of a Row or Column. See
-     *   [WeightProperty].
+     * * `weight` (Number, optional): The relative weight of this component within a Row or Column.
+     *   This is similar to the CSS 'flex-grow' property. May only be set when the component is a
+     *   direct descendant of a Row or Column. See [WeightProperty].
      * * `trigger` (Component ID String, required): The ID of the component that opens the modal
      *   when interacted with.
      * * `content` (Component ID String, required): The ID of the component to be displayed inside
@@ -1818,9 +1825,9 @@ public class A2uiBasicCatalogV1(
      *
      * **Schema Properties:**
      * * `accessibility` (Dynamic Custom, optional): Accessibility attributes for the divider.
-     * * `weight` (Number, optional): The relative weight of the component within a Row or Column.
-     *   May only be set when the component is a direct descendant of a Row or Column. See
-     *   [WeightProperty].
+     * * `weight` (Number, optional): The relative weight of this component within a Row or Column.
+     *   This is similar to the CSS 'flex-grow' property. May only be set when the component is a
+     *   direct descendant of a Row or Column. See [WeightProperty].
      * * `axis` (String Enum, optional): The orientation of the divider. Valid options:
      *   `"horizontal"`, `"vertical"`. Defaults to `"horizontal"`.
      */
@@ -1902,9 +1909,9 @@ public class A2uiBasicCatalogV1(
      *
      * **Schema Properties:**
      * * `accessibility` (Dynamic Custom, optional): Accessibility attributes for the button.
-     * * `weight` (Number, optional): The relative weight of the component within a Row or Column.
-     *   May only be set when the component is a direct descendant of a Row or Column. See
-     *   [WeightProperty].
+     * * `weight` (Number, optional): The relative weight of this component within a Row or Column.
+     *   This is similar to the CSS 'flex-grow' property. May only be set when the component is a
+     *   direct descendant of a Row or Column. See [WeightProperty].
      * * `checks` (Dynamic Custom, optional): Client-side check validation rules for the button. See
      *   [CheckRule].
      * * `child` (Component ID String, required): The ID of the child component inside the button
@@ -2010,10 +2017,7 @@ public class A2uiBasicCatalogV1(
                     "Required property '${ActionProperty.key}' is missing."
                 }
             val accessibility = properties.bind(AccessibilityProperty)
-            val checks =
-                checkNotNull(bindChecks(properties)) {
-                    "Property '${ChecksProperty.key}' could not be resolved."
-                }
+            val checks = bindChecks(properties) ?: return
 
             TypedContent(
                 childId = childId,
@@ -2053,9 +2057,9 @@ public class A2uiBasicCatalogV1(
      *
      * **Schema Properties:**
      * * `accessibility` (Dynamic Custom, optional): Accessibility attributes for the text field.
-     * * `weight` (Number, optional): The relative weight of the component within a Row or Column.
-     *   May only be set when the component is a direct descendant of a Row or Column. See
-     *   [WeightProperty].
+     * * `weight` (Number, optional): The relative weight of this component within a Row or Column.
+     *   This is similar to the CSS 'flex-grow' property. May only be set when the component is a
+     *   direct descendant of a Row or Column. See [WeightProperty].
      * * `checks` (Dynamic Custom, optional): Client-side check validation rules for the text field.
      *   See [CheckRule].
      * * `label` (Dynamic String, required): The text label for the input field.
@@ -2158,20 +2162,14 @@ public class A2uiBasicCatalogV1(
             properties: A2uiComponentProperties,
             modifier: Modifier,
         ) {
-            val label =
-                checkNotNull(properties.bind(LabelProperty)) {
-                    "Required property '${LabelProperty.key}' is missing."
-                }
+            val label = properties.bind(LabelProperty) ?: return
             val value = properties.bind(ValueProperty)
             val variant = properties[VariantProperty] ?: Variant.Default
             val validationRegexp = properties[ValidationRegexpProperty]
             val onValueChange = properties.bindUpdater(ValueProperty)
             val isEnabled = onValueChange != null
             val accessibility = properties.bind(AccessibilityProperty)
-            val checks =
-                checkNotNull(bindChecks(properties)) {
-                    "Property '${ChecksProperty.key}' could not be resolved."
-                }
+            val checks = bindChecks(properties) ?: return
 
             TypedContent(
                 label = label,
@@ -2222,9 +2220,9 @@ public class A2uiBasicCatalogV1(
      *
      * **Schema Properties:**
      * * `accessibility` (Dynamic Custom, optional): Accessibility attributes for the checkbox.
-     * * `weight` (Number, optional): The relative weight of the component within a Row or Column.
-     *   May only be set when the component is a direct descendant of a Row or Column. See
-     *   [WeightProperty].
+     * * `weight` (Number, optional): The relative weight of this component within a Row or Column.
+     *   This is similar to the CSS 'flex-grow' property. May only be set when the component is a
+     *   direct descendant of a Row or Column. See [WeightProperty].
      * * `checks` (Dynamic Custom, optional): Client-side check validation rules for the checkbox.
      *   See [CheckRule].
      * * `label` (Dynamic String, required): The text to display next to the checkbox.
@@ -2288,21 +2286,12 @@ public class A2uiBasicCatalogV1(
             properties: A2uiComponentProperties,
             modifier: Modifier,
         ) {
-            val label =
-                checkNotNull(properties.bind(LabelProperty)) {
-                    "Required property '${LabelProperty.key}' is missing."
-                }
-            val value =
-                checkNotNull(properties.bind(ValueProperty)) {
-                    "Required property '${ValueProperty.key}' is missing."
-                }
+            val label = properties.bind(LabelProperty) ?: return
+            val value = properties.bind(ValueProperty) ?: return
             val onValueChange = properties.bindUpdater(ValueProperty)
             val isEnabled = onValueChange != null
             val accessibility = properties.bind(AccessibilityProperty)
-            val checks =
-                checkNotNull(bindChecks(properties)) {
-                    "Property '${ChecksProperty.key}' could not be resolved."
-                }
+            val checks = bindChecks(properties) ?: return
 
             TypedContent(
                 label = label,
@@ -2345,17 +2334,17 @@ public class A2uiBasicCatalogV1(
      *
      * **Schema Properties:**
      * * `accessibility` (Dynamic Custom, optional): Accessibility attributes for the choice picker.
-     * * `weight` (Number, optional): The relative weight of the component within a Row or Column.
-     *   May only be set when the component is a direct descendant of a Row or Column. See
-     *   [WeightProperty].
+     * * `weight` (Number, optional): The relative weight of this component within a Row or Column.
+     *   This is similar to the CSS 'flex-grow' property. May only be set when the component is a
+     *   direct descendant of a Row or Column. See [WeightProperty].
      * * `checks` (Dynamic Custom, optional): Client-side check validation rules for the choice
      *   picker. See [CheckRule].
      * * `label` (Dynamic String, optional): The label for the group of options.
      * * `variant` (String Enum, optional): A hint for how the choice picker should be displayed and
-     *   behave. Valid options: `"mutuallyExclusive"`, `"multipleSelection"`. Defaults to
+     *   behave. Valid options: `"multipleSelection"`, `"mutuallyExclusive"`. Defaults to
      *   `"mutuallyExclusive"`.
-     * * `options` (NestedList, required): The list of available options to choose from. Each item
-     *   defines `label` (Dynamic String, required) and `value` (String, required).
+     * * `options` (NestedObjectList, required): The list of available options to choose from. Each
+     *   item defines `label` (Dynamic String, required) and `value` (String, required).
      * * `value` (Dynamic String List, required): The list of currently selected values. This should
      *   be bound to a string array in the data model.
      * * `displayStyle` (String Enum, optional): The display style of the component. Valid options:
@@ -2372,8 +2361,8 @@ public class A2uiBasicCatalogV1(
 
         /** Selection behavior variant for a [ChoicePicker]. */
         public enum class Variant(public val value: String) {
-            MutuallyExclusive("mutuallyExclusive"),
-            MultipleSelection("multipleSelection");
+            MultipleSelection("multipleSelection"),
+            MutuallyExclusive("mutuallyExclusive");
 
             public companion object {
                 /** The default [Variant] when unspecified in the component payload. */
@@ -2563,14 +2552,8 @@ public class A2uiBasicCatalogV1(
             properties: A2uiComponentProperties,
             modifier: Modifier,
         ) {
-            val options =
-                checkNotNull(properties.bind(OptionsProperty)) {
-                    "Required property '${OptionsProperty.key}' is missing."
-                }
-            val value =
-                checkNotNull(properties.bind(ValueProperty)) {
-                    "Required property '${ValueProperty.key}' is missing."
-                }
+            val options = properties.bind(OptionsProperty) ?: return
+            val value = properties.bind(ValueProperty) ?: return
             val onValueChange = properties.bindUpdater(ValueProperty)
             val isEnabled = onValueChange != null
 
@@ -2579,10 +2562,7 @@ public class A2uiBasicCatalogV1(
             val displayStyle = properties[DisplayStyleProperty] ?: DisplayStyle.Default
             val filterable = properties[FilterableProperty] ?: false
             val accessibility = properties.bind(AccessibilityProperty)
-            val checks =
-                checkNotNull(bindChecks(properties)) {
-                    "Property '${ChecksProperty.key}' could not be resolved."
-                }
+            val checks = bindChecks(properties) ?: return
 
             ReportDuplicateOptions(options)
 
@@ -2676,9 +2656,9 @@ public class A2uiBasicCatalogV1(
      *
      * **Schema Properties:**
      * * `accessibility` (Dynamic Custom, optional): Accessibility attributes for the slider.
-     * * `weight` (Number, optional): The relative weight of the component within a Row or Column.
-     *   May only be set when the component is a direct descendant of a Row or Column. See
-     *   [WeightProperty].
+     * * `weight` (Number, optional): The relative weight of this component within a Row or Column.
+     *   This is similar to the CSS 'flex-grow' property. May only be set when the component is a
+     *   direct descendant of a Row or Column. See [WeightProperty].
      * * `checks` (Dynamic Custom, optional): Client-side check validation rules for the slider. See
      *   [CheckRule].
      * * `label` (Dynamic String, optional): The label for the slider.
@@ -2764,17 +2744,11 @@ public class A2uiBasicCatalogV1(
                 checkNotNull(properties[MaxProperty]?.toFloat()) {
                     "Required property '${MaxProperty.key}' is missing."
                 }
-            val value =
-                checkNotNull(properties.bind(ValueProperty)?.toFloat()) {
-                    "Required property '${ValueProperty.key}' is missing."
-                }
+            val value = properties.bind(ValueProperty)?.toFloat() ?: return
             val onValueChange = properties.bindUpdater(ValueProperty)
             val isEnabled = onValueChange != null
             val accessibility = properties.bind(AccessibilityProperty)
-            val checks =
-                checkNotNull(bindChecks(properties)) {
-                    "Property '${ChecksProperty.key}' could not be resolved."
-                }
+            val checks = bindChecks(properties) ?: return
 
             TypedContent(
                 label = label,
@@ -2824,9 +2798,9 @@ public class A2uiBasicCatalogV1(
      * **Schema Properties:**
      * * `accessibility` (Dynamic Custom, optional): Accessibility attributes for the date/time
      *   input.
-     * * `weight` (Number, optional): The relative weight of the component within a Row or Column.
-     *   May only be set when the component is a direct descendant of a Row or Column. See
-     *   [WeightProperty].
+     * * `weight` (Number, optional): The relative weight of this component within a Row or Column.
+     *   This is similar to the CSS 'flex-grow' property. May only be set when the component is a
+     *   direct descendant of a Row or Column. See [WeightProperty].
      * * `checks` (Dynamic Custom, optional): Client-side check validation rules for the date/time
      *   input. See [CheckRule].
      * * `value` (Dynamic String, required): The selected date and/or time value in ISO 8601 format.
@@ -2837,7 +2811,7 @@ public class A2uiBasicCatalogV1(
      *   `false`.
      * * `min` (Dynamic String, optional): The minimum allowed date/time in ISO 8601 format.
      * * `max` (Dynamic String, optional): The maximum allowed date/time in ISO 8601 format.
-     * * `label` (Dynamic String, optional): The text label for the component.
+     * * `label` (Dynamic String, optional): The text label for the input field.
      */
     public interface DateTimeInput : A2uiComponent {
         override val name: String
@@ -2970,7 +2944,7 @@ public class A2uiBasicCatalogV1(
                 A2uiProperty.dynamicString(
                     key = "label",
                     required = false,
-                    description = "The text label for the component.",
+                    description = "The text label for the input field.",
                 )
 
             internal val ComponentProperties: kotlin.collections.List<A2uiProperty<*>> =
@@ -3012,15 +2986,10 @@ public class A2uiBasicCatalogV1(
             properties: A2uiComponentProperties,
             modifier: Modifier,
         ) {
-            val value =
-                checkNotNull(properties.bind(ValueProperty)) {
-                    "Required property '${ValueProperty.key}' is missing."
-                }
+            val value = properties.bind(ValueProperty) ?: return
             val valueMillis =
                 if (value.isNotEmpty()) {
-                    checkNotNull(remember(value) { parseIsoDateTimeToUtcMillis(value) }) {
-                        "Required property '${ValueProperty.key}' could not be parsed: '$value'."
-                    }
+                    remember(value) { parseIsoDateTimeToUtcMillis(value) } ?: return
                 } else {
                     null
                 }
@@ -3043,10 +3012,7 @@ public class A2uiBasicCatalogV1(
                     }
                 } else null
             val accessibility = properties.bind(AccessibilityProperty)
-            val checks =
-                checkNotNull(bindChecks(properties)) {
-                    "Property '${ChecksProperty.key}' could not be resolved."
-                }
+            val checks = bindChecks(properties) ?: return
 
             TypedContent(
                 value = valueMillis,
@@ -3095,6 +3061,233 @@ public class A2uiBasicCatalogV1(
         )
     }
 
+    /**
+     * The functions of the A2UI Basic Catalog V1, with one method for each function in the
+     * specification except the logical functions `and`, `or`, and `not`, which the catalog
+     * implements itself.
+     *
+     * The catalog provides the definition of each function and parses the arguments of each call,
+     * so implementations only implement the behavior of the functions. Each method receives the
+     * parsed arguments and the [A2uiExecutionContext] of the call. Implementations can throw an
+     * [A2uiException] to report an error to the agent.
+     *
+     * Implement [openUrl], and override other methods to customize individual functions. Every
+     * method except [openUrl] has a default implementation, which an override can call with
+     * `super`, e.g., to add a check before it.
+     *
+     * The [A2uiBasicCatalogV1.Functions(context)][A2uiBasicCatalogV1.Companion.Functions] factory
+     * function creates implementations of all methods, including [openUrl]. To customize individual
+     * functions of an existing implementation, such as the one that this factory function creates,
+     * delegate to it and override the methods of those functions, e.g., `object :
+     * A2uiBasicCatalogV1.Functions by A2uiBasicCatalogV1.Functions(context) { … }`. In such an
+     * object, `super` calls the default implementations of this interface rather than the methods
+     * of the delegate. To reuse the implementations of the delegate, call its methods instead.
+     */
+    public interface Functions {
+
+        /**
+         * Implements the A2UI `"openUrl"` function, which opens a URL in a browser or another app.
+         *
+         * This method has no default implementation, because how to open a URL depends on the app.
+         * The [A2uiBasicCatalogV1.Functions(context)][A2uiBasicCatalogV1.Companion.Functions]
+         * factory function creates an implementation that opens URLs with an
+         * [android.content.Intent.ACTION_VIEW] intent.
+         *
+         * @param url the non-empty URL to open
+         * @param executionContext the [A2uiExecutionContext] of the call
+         */
+        public fun openUrl(url: String, executionContext: A2uiExecutionContext)
+
+        /**
+         * Implements the A2UI `"required"` function, which checks that a value is present and not
+         * empty.
+         *
+         * Unlike other functions, this function is called when its `value` argument can't be
+         * resolved, e.g., when it binds to a missing data model path. The default implementation
+         * treats `null` and empty strings, collections, maps, and arrays as missing.
+         *
+         * @param value the value to check, or `null` if it is missing or can't be resolved
+         * @param executionContext the [A2uiExecutionContext] of the call
+         * @return `true` if [value] is present and not empty
+         */
+        public fun required(value: Any?, executionContext: A2uiExecutionContext): Boolean =
+            A2uiRequiredFunction.INSTANCE.typedExecute(value)
+
+        /**
+         * Implements the A2UI `"regex"` function, which checks that a value matches a regular
+         * expression.
+         *
+         * The default implementation matches values with [kotlin.text.Regex].
+         *
+         * @param value the string to check
+         * @param pattern the regular expression that [value] must match entirely
+         * @param executionContext the [A2uiExecutionContext] of the call
+         * @return `true` if [value] matches [pattern]
+         */
+        public fun regex(
+            value: String,
+            pattern: String,
+            executionContext: A2uiExecutionContext,
+        ): Boolean = A2uiRegexFunction.INSTANCE.typedExecute(value, pattern)
+
+        /**
+         * Implements the A2UI `"length"` function, which checks the length of a string.
+         *
+         * The default implementation measures values with [String.length], including both bounds.
+         *
+         * @param value the string to check
+         * @param min the minimum allowed length, which is 0 if the call doesn't specify one
+         * @param max the maximum allowed length, which is [Int.MAX_VALUE] if the call doesn't
+         *   specify one
+         * @param executionContext the [A2uiExecutionContext] of the call
+         * @return `true` if the length of [value] is between [min] and [max]
+         */
+        public fun length(
+            value: String,
+            min: Int,
+            max: Int,
+            executionContext: A2uiExecutionContext,
+        ): Boolean = A2uiLengthFunction.INSTANCE.typedExecute(value, min, max)
+
+        /**
+         * Implements the A2UI `"numeric"` function, which checks that a number is within a range.
+         *
+         * The default implementation includes both bounds.
+         *
+         * @param value the number to check
+         * @param min the minimum allowed value, which is [Double.NEGATIVE_INFINITY] if the call
+         *   doesn't specify one
+         * @param max the maximum allowed value, which is [Double.POSITIVE_INFINITY] if the call
+         *   doesn't specify one
+         * @param executionContext the [A2uiExecutionContext] of the call
+         * @return `true` if [value] is between [min] and [max]
+         */
+        public fun numeric(
+            value: Double,
+            min: Double,
+            max: Double,
+            executionContext: A2uiExecutionContext,
+        ): Boolean = A2uiNumericFunction.INSTANCE.typedExecute(value, min, max)
+
+        /**
+         * Implements the A2UI `"email"` function, which checks that a string is a valid email
+         * address.
+         *
+         * The default implementation matches values against a common email address pattern.
+         *
+         * @param value the string to check
+         * @param executionContext the [A2uiExecutionContext] of the call
+         * @return `true` if [value] is a valid email address
+         */
+        public fun email(value: String, executionContext: A2uiExecutionContext): Boolean =
+            A2uiEmailFunction.INSTANCE.typedExecute(value)
+
+        /**
+         * Implements the A2UI `"formatString"` function, which interpolates expressions in a
+         * string.
+         *
+         * The default implementation replaces the `${expression}` placeholders in [value] with the
+         * results that [executionContext] evaluates, and handles escape sequences as the
+         * specification defines.
+         *
+         * @param value the string to format, which can contain data model paths and function calls
+         *   in `${expression}` placeholders
+         * @param executionContext the [A2uiExecutionContext] of the call, which evaluates the
+         *   expressions
+         * @return the formatted string
+         */
+        public fun formatString(value: String, executionContext: A2uiExecutionContext): String =
+            A2uiFormatStringFunction.INSTANCE.typedExecute(value, executionContext)
+
+        /**
+         * Implements the A2UI `"formatNumber"` function, which formats a number for display.
+         *
+         * The default implementation formats numbers with [java.text.NumberFormat] in the default
+         * locale.
+         *
+         * @param value the number to format
+         * @param decimals the number of decimal places to show, or `null` for the default precision
+         * @param grouping whether to use locale-specific grouping separators, e.g., `1,000`
+         * @param executionContext the [A2uiExecutionContext] of the call
+         * @return the formatted number
+         */
+        public fun formatNumber(
+            value: Double,
+            @Suppress("AutoBoxing") decimals: Int?,
+            grouping: Boolean,
+            executionContext: A2uiExecutionContext,
+        ): String = A2uiFormatNumberFunction.INSTANCE.typedExecute(value, decimals, grouping)
+
+        /**
+         * Implements the A2UI `"formatCurrency"` function, which formats an amount of money for
+         * display.
+         *
+         * The default implementation formats amounts with [java.text.NumberFormat] in the default
+         * locale.
+         *
+         * @param value the monetary amount to format
+         * @param currency the ISO 4217 currency code, e.g., `USD`
+         * @param decimals the number of decimal places to show, or `null` for the default precision
+         *   of [currency]
+         * @param grouping whether to use locale-specific grouping separators, e.g., `1,000`
+         * @param executionContext the [A2uiExecutionContext] of the call
+         * @return the formatted amount
+         */
+        public fun formatCurrency(
+            value: Double,
+            currency: String,
+            @Suppress("AutoBoxing") decimals: Int?,
+            grouping: Boolean,
+            executionContext: A2uiExecutionContext,
+        ): String =
+            A2uiFormatCurrencyFunction.INSTANCE.typedExecute(value, currency, decimals, grouping)
+
+        /**
+         * Implements the A2UI `"formatDate"` function, which formats a date for display.
+         *
+         * The default implementation formats dates in UTC with [java.text.SimpleDateFormat] in the
+         * default locale.
+         *
+         * @param epochMillis the date to format, in milliseconds since the Unix epoch
+         * @param format the Unicode TR35 date pattern, e.g., `MMM dd, yyyy`
+         * @param executionContext the [A2uiExecutionContext] of the call
+         * @return the formatted date
+         */
+        public fun formatDate(
+            epochMillis: Long,
+            format: String,
+            executionContext: A2uiExecutionContext,
+        ): String = A2uiFormatDateFunction.INSTANCE.typedExecute(epochMillis, format)
+
+        /**
+         * Implements the A2UI `"pluralize"` function, which selects a string by the plural category
+         * of a number.
+         *
+         * The default implementation selects strings with the ICU plural rules of the default
+         * locale.
+         *
+         * @param value the number that determines the plural category
+         * @param zero the string for the `zero` category, or `null` to use [other]
+         * @param one the string for the `one` category, or `null` to use [other]
+         * @param two the string for the `two` category, or `null` to use [other]
+         * @param few the string for the `few` category, or `null` to use [other]
+         * @param many the string for the `many` category, or `null` to use [other]
+         * @param other the string for all other categories
+         * @param executionContext the [A2uiExecutionContext] of the call
+         * @return the string for the plural category of [value]
+         */
+        public fun pluralize(
+            value: Double,
+            zero: String?,
+            one: String?,
+            two: String?,
+            few: String?,
+            many: String?,
+            other: String,
+            executionContext: A2uiExecutionContext,
+        ): String = DefaultPluralizeFunction.typedExecute(value, zero, one, two, few, many, other)
+    }
+
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is A2uiBasicCatalogV1) return false
@@ -3133,7 +3326,7 @@ public fun A2uiBasicCatalogV1.toA2uiCatalog(isInline: Boolean = false): A2uiCata
     A2uiCatalog(
         catalogId = catalogId,
         components = components,
-        functions = functions,
+        functions = functions.toA2uiFunctions(),
         themeSchema = themeSchema,
         isInline = isInline,
     )
