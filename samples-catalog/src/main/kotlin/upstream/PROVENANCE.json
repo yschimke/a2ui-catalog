@@ -4,18 +4,21 @@
   "libraries": [
     {
       "name": "material3-a2ui-demo",
-      "ref": "f3ed67ecaa994e7403a774fab1449f6cb0e1b4a1",
+      "ref": "c5fde99efa1438411765d36b9612fbfa284f4d94",
       "paths": [
         "compose/material3/integration-tests/material3-a2ui/src/main/java/androidx/compose/material3/integration/a2ui"
       ],
-      "artifact": "androidx.compose.material3:material3-a2ui:1.0.0-alpha02",
-      "files": 36
+      "artifact": "androidx.compose.material3:material3-a2ui:1.0.0-alpha03",
+      "files": 42
     }
   ],
-  "files": 36,
+  "files": 42,
   "quarantined": [
+    "BasicCatalog.kt",
+    "BasicCatalogExamplesPreview.kt",
     "ComponentDetailScreen.kt",
     "DemoActivity.kt",
+    "DemoViewModel.kt",
     "ImageRenderer.kt"
   ],
   "patches": []

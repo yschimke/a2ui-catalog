@@ -11,7 +11,19 @@
     },
     {
       "file": "ImageRenderer.kt",
-      "reason": "Loads the Image component's URL with Coil's SubcomposeAsyncImage over the network. Replaced by `:a2ui-harness`'s deterministic StickerMedia; only ComponentDetailScreen.kt (also quarantined) referenced it."
+      "reason": "Loads the Image component's URL with Coil's SubcomposeAsyncImage over the network. Replaced by `:a2ui-harness`'s deterministic StickerMedia; only ComponentDetailScreen.kt and BasicCatalog.kt (also quarantined) referenced it."
+    },
+    {
+      "file": "BasicCatalog.kt",
+      "reason": "Constructs the demo's A2uiCatalog wired to the quarantined network ImageRenderer (Coil). Replaced by `:a2ui-harness`'s deterministic StickerMedia."
+    },
+    {
+      "file": "DemoViewModel.kt",
+      "reason": "The demo app's AndroidViewModel. Depends on lifecycle-viewmodel, Dispatchers.Default, delay, and BasicCatalog.kt (quarantined); `:samples-catalog` renders each component screen synchronously through `:a2ui-harness`."
+    },
+    {
+      "file": "BasicCatalogExamplesPreview.kt",
+      "reason": "Calls BasicCatalog.kt (quarantined Coil network ImageRenderer) and declares an uncaptioned @PreviewParameter preview outside SamplePreviews.kt; `:samples-catalog` drives its inventory from SamplePreviews.kt on `:a2ui-harness`."
     }
   ]
 }
