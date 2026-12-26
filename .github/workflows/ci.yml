@@ -22,6 +22,9 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/setup
         with:
+          coo-maven-url: ${{ vars.COO_MAVEN_URL }}
+          coo-maven-user: ${{ vars.COO_MAVEN_USER }}
+          coo-maven-token: ${{ secrets.COO_MAVEN_TOKEN }}
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       # Both sheets. `:samples-catalog` is where a vendored-sample drift shows up first: the tree is
@@ -60,6 +63,9 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/setup
         with:
+          coo-maven-url: ${{ vars.COO_MAVEN_URL }}
+          coo-maven-user: ${{ vars.COO_MAVEN_USER }}
+          coo-maven-token: ${{ secrets.COO_MAVEN_TOKEN }}
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       # `StickerHostTest` (the synchronous-host property every sticker depends on) and
       # `CatalogInventoryTest` (one card per basic-catalog component, each mapped or excused).
@@ -81,6 +87,9 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/setup
         with:
+          coo-maven-url: ${{ vars.COO_MAVEN_URL }}
+          coo-maven-user: ${{ vars.COO_MAVEN_USER }}
+          coo-maven-token: ${{ secrets.COO_MAVEN_TOKEN }}
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       # A render task exits 0 having written nothing when every capture fails the same way, so the
       # count is asserted: 50 stickers plus the A2UI document playground, and 19 sample screens.
@@ -120,6 +129,9 @@ jobs:
         run: .github/scripts/check-a2ui-cmp-port-revision.sh "origin/${{ github.base_ref }}"
       - uses: ./.github/actions/setup
         with:
+          coo-maven-url: ${{ vars.COO_MAVEN_URL }}
+          coo-maven-user: ${{ vars.COO_MAVEN_USER }}
+          coo-maven-token: ${{ secrets.COO_MAVEN_TOKEN }}
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - name: Compile (jvm + wasmJs), test, render and stage the Maven tree
         run: >-
@@ -158,6 +170,9 @@ jobs:
           git -C "$RUNNER_TEMP/compose-ui-builder" checkout --quiet --detach FETCH_HEAD
       - uses: ./.github/actions/setup
         with:
+          coo-maven-url: ${{ vars.COO_MAVEN_URL }}
+          coo-maven-user: ${{ vars.COO_MAVEN_USER }}
+          coo-maven-token: ${{ secrets.COO_MAVEN_TOKEN }}
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - name: Build and verify the renderer archive
         run: >-
@@ -174,6 +189,9 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/setup
         with:
+          coo-maven-url: ${{ vars.COO_MAVEN_URL }}
+          coo-maven-user: ${{ vars.COO_MAVEN_USER }}
+          coo-maven-token: ${{ secrets.COO_MAVEN_TOKEN }}
           cache-read-only: 'true'
       - run: ./gradlew ktfmtCheck --stacktrace
 
